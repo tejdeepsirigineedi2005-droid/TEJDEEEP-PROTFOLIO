@@ -1,0 +1,32 @@
+portfolio/
+├── index.html (Poppins font, Meta tags, Title: "Tejdeep Sirigineedi | Full Stack Developer")
+├── package.json
+├── vite.config.js
+├── tailwind.config.js
+├── postcss.config.js
+└── src/
+    ├── main.jsx
+    ├── App.jsx
+    ├── index.css
+    ├── assets/
+    │   └── avatar.png / avatar SVG design
+    ├── data/
+    │   └── portfolioData.js
+    ├── hooks/
+    │   └── useTheme.js
+    └── components/
+        ├── LoadingScreen.jsx
+        ├── CursorGlow.jsx
+        ├── Navbar.jsx
+        ├── Hero.jsx
+        ├── About.jsx
+        ├── Skills.jsx
+        ├── Projects.jsx
+        ├── ProjectModal.jsx
+        ├── Certifications.jsx
+        ├── Education.jsx
+        ├── Achievements.jsx
+        ├── Experience.jsx
+        ├── Contact.jsx
+        ├── Footer.jsx
+        └── Toast.jsx

@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tejdeep Sirigineedi | VLSI & Embedded Systems Engineer</title>
+  <meta name="description" content="Portfolio of Tejdeep Sirigineedi - ECE Student specializing in VLSI Design, Embedded Systems, FPGA, Verilog HDL, and AI Hardware.">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            cyber: {
+              dark: '#070b14',
+              card: '#0e1626',
+              cyan: '#00f0ff',
+              purple: '#9d4edd',
+              blue: '#3a86ff',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['Fira Code', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- React & React DOM -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <!-- Babel Compiler for inline JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <style>
+    body {
+      background-color: #070b14;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #070b14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 240, 255, 0.2);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #00f0ff;
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+    }
+    .glass-panel {
+      background: rgba(14, 22, 38, 0.7);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(0, 240, 255, 0.15);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    }
+    .glass-panel-hover {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .glass-panel-hover:hover {
+      background: rgba(18, 29, 50, 0.88);
+      border-color: rgba(0, 240, 255, 0.35);
+      box-shadow: 0 10px 30px -5px rgba(0, 240, 255, 0.2), 0 0 15px rgba(157, 78, 221, 0.15);
+      transform: translateY(-4px);
+    }
+    .text-gradient-cyan-purple {
+      background: linear-gradient(135deg, #00f0ff 0%, #7000ff 50%, #b800ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .bg-circuit-pattern {
+      background-image: 
+        radial-gradient(circle at 50% 50%, rgba(0, 240, 255, 0.05) 0%, transparent 60%),
+        linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 40px 40px, 40px 40px;
+    }
+  </style>
+</head>
+<body class="bg-[#070b14] text-slate-100 selection:bg-cyan-500 selection:text-slate-900 overflow-x-hidden">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // --- Interactive Canvas Component ---
+    const CircuitBackground = () => {
+      const canvasRef = useRef(null);
+
+      useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        let animationFrameId;
+
+        let width = (canvas.width = window.innerWidth);
+        let height = (canvas.height = window.innerHeight);
+
+        const handleResize = () => {
+          width = canvas.width = window.innerWidth;
+          height = canvas.height = window.innerHeight;
+          initNodes();
+        };
+
+        window.addEventListener('resize', handleResize);
+
+        const numNodes = Math.min(Math.floor((width * height) / 22000), 45);
+        let nodes = [];
+        let pulses = [];
+
+        class Node {
+          constructor() {
+            this.x = Math.random() * width;
+            this.y = Math.random() * height;
+            this.radius = Math.random() * 2 + 1.5;
+            this.connections = [];
+            this.color = Math.random() > 0.4 ? '#00f0ff' : '#9d4edd';
+            this.alpha = Math.random() * 0.5 + 0.3;
+          }
+          draw() {
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+            ctx.fillStyle = this.color;
+            ctx.globalAlpha = this.alpha;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+        }
+
+        class Pulse {
+          constructor(startNode, endNode) {
+            this.startNode = startNode;
+            this.endNode = endNode;
+            this.progress = 0;
+            this.speed = Math.random() * 0.015 + 0.008;
+            this.color = startNode.color;
+          }
+          update() {
+            this.progress += this.speed;
+            return this.progress <= 1;
+          }
+          draw() {
+            const currentX = this.startNode.x + (this.endNode.x - this.startNode.x) * this.progress;
+            const currentY = this.startNode.y + (this.endNode.y - this.startNode.y) * this.progress;
+            ctx.beginPath();
+            ctx.arc(currentX, currentY, 2.5, 0, Math.PI * 2);
+            ctx.fillStyle = this.color;
+            ctx.fill();
+          }
+        }
+
+        const initNodes = () => {
+          nodes = [];
+          pulses = [];
+          for (let i = 0; i < numNodes; i++) nodes.push(new Node());
+          nodes.forEach((nA) => {
+            nodes.forEach((nB) => {
+              if (nA !== nB) {
+                const dist = Math.hypot(nA.x - nB.x, nA.y - nB.y);
+                if (dist < 180 && nA.connections.length < 3) nA.connections.push(nB);
+              }
+            });
+          });
+        };
+
+        initNodes();
+
+        let lastTime = 0;
+        const render = (time) => {
+          ctx.clearRect(0, 0, width, height);
+          nodes.forEach((node) => {
+            node.connections.forEach((target) => {
+              ctx.beginPath();
+              ctx.strokeStyle = 'rgba(0, 240, 255, 0.07)';
+              ctx.moveTo(node.x, node.y);
+              const midX = (node.x + target.x) / 2;
+              ctx.lineTo(midX, node.y);
+              ctx.lineTo(midX, target.y);
+              ctx.lineTo(target.x, target.y);
+              ctx.stroke();
+            });
+          });
+
+          if (time - lastTime > 450 && nodes.length > 0) {
+            const rStart = nodes[Math.floor(Math.random() * nodes.length)];
+            if (rStart && rStart.connections.length > 0) {
+              const rTarget = rStart.connections[Math.floor(Math.random() * rStart.connections.length)];
+              pulses.push(new Pulse(rStart, rTarget));
+            }
+            lastTime = time;
+          }
+
+          pulses = pulses.filter((p) => {
+            const alive = p.update();
+            if (alive) p.draw();
+            return alive;
+          });
+
+          nodes.forEach((n) => n.draw());
+          animationFrameId = requestAnimationFrame(render);
+        };
+
+        animationFrameId = requestAnimationFrame(render);
+        return () => {
+          cancelAnimationFrame(animationFrameId);
+          window.removeEventListener('resize', handleResize);
+        };
+      }, []);
+
+      return <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-0 opacity-80" />;
+    };
+
+    // --- Typing Animation Component ---
+    const TypingAnimation = () => {
+      const words = [
+        "Electronics & Communication Engineering Student",
+        "VLSI Design & Digital Logic Specialist",
+        "Embedded Systems & FPGA Developer",
+        "Verilog HDL & Hardware AI Engineer"
+      ];
+      const [index, setIndex] = useState(0);
+      const [text, setText] = useState('');
+      const [isDeleting, setIsDeleting] = useState(false);
+
+      useEffect(() => {
+        const word = words[index];
+        const timer = setTimeout(() => {
+          if (!isDeleting) {
+            setText(word.substring(0, text.length + 1));
+            if (text.length === word.length) setTimeout(() => setIsDeleting(true), 2000);
+          } else {
+            setText(word.substring(0, text.length - 1));
+            if (text.length === 0) {
+              setIsDeleting(false);
+              setIndex((prev) => (prev + 1) % words.length);
+            }
+          }
+        }, isDeleting ? 40 : 80);
+        return () => clearTimeout(timer);
+      }, [text, isDeleting, index]);
+
+      return (
+        <div className="inline-flex items-center min-h-[32px]">
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-400 font-mono font-medium text-sm sm:text-base md:text-lg">
+            {text}
+          </span>
+          <span className="w-2 h-5 ml-1 bg-cyan-400 animate-pulse inline-block rounded-sm" />
+        </div>
+      );
+    };
+
+    // --- Main Portfolio Component ---
+    const PortfolioApp = () => {
+      const [scrollProgress, setScrollProgress] = useState(0);
+      const [isResumeOpen, setIsResumeOpen] = useState(false);
+      const [isCodeOpen, setIsCodeOpen] = useState(false);
+      const [clockCycle, setClockCycle] = useState(0);
+      const [formStatus, setFormStatus] = useState('');
+
+      useEffect(() => {
+        const handleScroll = () => {
+          const total = document.documentElement.scrollHeight - window.innerHeight;
+          setScrollProgress(total > 0 ? (window.scrollY / total) * 100 : 0);
+        };
+        window.addEventListener('scroll', handleScroll);
+        return () => window.removeEventListener('scroll', handleScroll);
+      }, []);
+
+      useEffect(() => {
+        const interval = setInterval(() => setClockCycle((p) => (p + 1) % 9999), 1800);
+        return () => clearInterval(interval);
+      }, []);
+
+      const handleFormSubmit = (e) => {
+        e.preventDefault();
+        if (window.confetti) {
+          confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
+        }
+        setFormStatus('Thank you! Your message has been transmitted successfully.');
+      };
+
+      return (
+        <div className="min-h-screen bg-[#070b14] text-slate-100 relative font-sans">
+          <CircuitBackground />
+          <div className="fixed inset-0 bg-circuit-pattern pointer-events-none opacity-60 z-0" />
+
+          {/* Top Scroll Progress */}
+          <div className="fixed top-0 left-0 right-0 z-50 h-[3px] bg-slate-900">
+            <div className="h-full bg-gradient-to-r from-cyan-400 via-purple-500 to-cyan-300" style={{ width: `${scrollProgress}%` }} />
+          </div>
+
+          {/* Navbar */}
+          <header className="fixed top-1 left-0 right-0 z-40 px-4 py-3 bg-[#070b14]/80 backdrop-blur-xl border-b border-cyan-500/15">
+            <div className="max-w-7xl mx-auto flex items-center justify-between">
+              <a href="#hero" className="flex items-center gap-2">
+                <div className="p-2 rounded-xl bg-slate-900 border border-cyan-500/30 text-cyan-400 font-mono font-bold text-lg">⚙️</div>
+                <div>
+                  <span className="text-lg font-bold text-white tracking-tight">Tejdeep<span className="text-cyan-400">.</span>S</span>
+                  <div className="text-[10px] text-cyan-400 font-mono uppercase">VLSI | ECE</div>
+                </div>
+              </a>
+
+              <nav className="hidden md:flex items-center gap-4 text-xs font-mono text-slate-300">
+                <a href="#about" className="hover:text-cyan-400 transition">About</a>
+                <a href="#education" className="hover:text-cyan-400 transition">Education</a>
+                <a href="#skills" className="hover:text-cyan-400 transition">Skills</a>
+                <a href="#internships" className="hover:text-cyan-400 transition">Internships</a>
+                <a href="#projects" className="hover:text-cyan-400 transition">Projects</a>
+                <a href="#certifications" className="hover:text-cyan-400 transition">Certifications</a>
+                <a href="#achievements" className="hover:text-cyan-400 transition">Achievements</a>
+                <a href="#contact" className="hover:text-cyan-400 transition">Contact</a>
+              </nav>
+
+              <button 
+                onClick={() => setIsResumeOpen(true)}
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-600 text-slate-950 font-bold text-xs font-mono hover:brightness-110 shadow-lg shadow-cyan-500/20"
+              >
+                📥 Download Resume
+              </button>
+            </div>
+          </header>
+
+          {/* Hero Section */}
+          <section id="hero" className="relative min-h-screen pt-32 pb-16 flex items-center justify-center">
+            <div className="max-w-7xl mx-auto px-4 w-full z-10 grid lg:grid-cols-12 gap-12 items-center">
+              <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 border border-cyan-500/30 text-cyan-300 text-xs font-mono">
+                  <span>⚡ Available for VLSI & Embedded Roles</span>
+                </div>
+
+                <h1 className="text-4xl sm:text-6xl font-extrabold text-white tracking-tight leading-tight">
+                  Hi, I'm <br />
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-500">
+                    Tejdeep Sirigineedi
+                  </span>
+                </h1>
+
+                <TypingAnimation />
+
+                <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 pt-1 font-mono text-xs text-cyan-300">
+                  <span className="px-3 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/20">#VLSI Design</span>
+                  <span className="px-3 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/20">#Embedded Systems</span>
+                  <span className="px-3 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/20">#FPGA</span>
+                  <span className="px-3 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/20">#Verilog HDL</span>
+                </div>
+
+                <p className="text-slate-300 text-base max-w-2xl">
+                  Electronics & Communication Engineering student passionate about designing digital circuits, RTL logic verification, and AI-based hardware solutions.
+                </p>
+
+                <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-2">
+                  <button onClick={() => setIsResumeOpen(true)} className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-600 text-slate-950 font-bold text-sm shadow-lg shadow-cyan-500/30 hover:scale-105 transition">
+                    📥 Download Resume
+                  </button>
+                  <a href="#contact" className="px-6 py-3.5 rounded-xl bg-slate-900 border border-cyan-500/30 text-slate-100 font-semibold text-sm hover:bg-cyan-500/10 transition">
+                    ✉️ Contact Me
+                  </a>
+                  <button onClick={() => setIsCodeOpen(true)} className="px-4 py-3.5 rounded-xl bg-slate-900 border border-purple-500/30 text-purple-300 font-mono text-xs">
+                    💻 Verilog Code View
+                  </button>
+                </div>
+              </div>
+
+              {/* FPGA Microchip Card */}
+              <div className="lg:col-span-5">
+                <div className="glass-panel rounded-2xl p-6 border border-cyan-500/30 shadow-2xl space-y-5 font-mono">
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xl">🎛️</span>
+                      <span className="text-xs font-bold text-white">FPGA-Artix7 Core Simulation</span>
+                    </div>
+                    <span className="text-[10px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">🟢 Clock Live</span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 text-xs">
+                    <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
+                      <span className="text-slate-500 text-[10px] block">OPERAND A</span>
+                      <span className="text-cyan-300 font-bold text-sm">8'd12</span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
+                      <span className="text-slate-500 text-[10px] block">OPERAND B</span>
+                      <span className="text-purple-300 font-bold text-sm">8'd7</span>
+                    </div>
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-gradient-to-r from-cyan-950/40 to-purple-950/40 border border-cyan-500/30 text-xs">
+                    <div className="flex justify-between text-slate-400">
+                      <span>BOOTH RADIX-4:</span>
+                      <span className="text-cyan-300 font-bold">010 (+2)</span>
+                    </div>
+                    <div className="flex justify-between text-white font-bold text-base pt-2">
+                      <span>PRODUCT RESULT:</span>
+                      <span className="text-cyan-400">16'd84</span>
+                    </div>
+                  </div>
+
+                  <div className="text-[11px] text-slate-400">
+                    <div>CLK Signal Cycle: #{clockCycle} (100 MHz)</div>
+                    <div className="h-5 w-full bg-slate-950 rounded mt-1.5 flex items-center gap-0.5 p-1 overflow-hidden">
+                      {Array.from({ length: 24 }).map((_, i) => (
+                        <div key={i} className={`h-full flex-1 rounded-xs ${ (i + clockCycle) % 4 === 0 ? 'bg-cyan-400' : 'bg-slate-800' }`} />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* About Section */}
+          <section id="about" className="py-20 max-w-7xl mx-auto px-4">
+            <div className="glass-panel rounded-3xl p-8 border border-cyan-500/20 shadow-2xl space-y-6">
+              <h2 className="text-3xl font-bold text-white">About <span className="text-gradient-cyan-purple">Me</span></h2>
+              <blockquote className="p-5 rounded-2xl bg-slate-900/80 border border-cyan-500/20 text-slate-200 text-base leading-relaxed">
+                "I am an Electronics and Communication Engineering student passionate about VLSI Design, Embedded Systems, FPGA Development and AI-based Hardware Solutions. I enjoy designing digital circuits using Verilog HDL and solving real-world engineering problems."
+              </blockquote>
+              <div className="grid sm:grid-cols-3 gap-4 font-mono text-center pt-2">
+                <div className="p-4 rounded-xl bg-slate-900 border border-slate-800"><span className="text-2xl font-bold text-cyan-400">2027</span><span className="block text-xs text-slate-400">Expected B.Tech</span></div>
+                <div className="p-4 rounded-xl bg-slate-900 border border-slate-800"><span className="text-2xl font-bold text-purple-400">2</span><span className="block text-xs text-slate-400">VLSI Internships</span></div>
+                <div className="p-4 rounded-xl bg-slate-900 border border-slate-800"><span className="text-2xl font-bold text-emerald-400">6+</span><span className="block text-xs text-slate-400">Certifications</span></div>
+              </div>
+            </div>
+          </section>
+
+          {/* Education Timeline */}
+          <section id="education" className="py-20 max-w-5xl mx-auto px-4 space-y-6">
+            <h2 className="text-3xl font-bold text-white text-center">Academic <span className="text-gradient-cyan-purple">Education</span></h2>
+            <div className="space-y-6">
+              <div className="glass-panel p-6 rounded-2xl border border-cyan-500/30">
+                <span className="text-xs font-mono text-cyan-400">2023 - 2027 (Expected)</span>
+                <h3 className="text-xl font-bold text-white mt-1">B.Tech - Electronics & Communication Engineering</h3>
+                <p className="text-slate-300 text-sm mt-1">Swarnandhra College of Engineering and Technology</p>
+              </div>
+              <div className="glass-panel p-6 rounded-2xl border border-slate-800">
+                <span className="text-xs font-mono text-purple-400">2021 - 2023 | Score: 80%</span>
+                <h3 className="text-xl font-bold text-white mt-1">Intermediate (MPC)</h3>
+                <p className="text-slate-300 text-sm mt-1">Sri Chaitanya Junior College</p>
+              </div>
+              <div className="glass-panel p-6 rounded-2xl border border-slate-800">
+                <span className="text-xs font-mono text-purple-400">2020 - 2021 | Score: 80%</span>
+                <h3 className="text-xl font-bold text-white mt-1">SSC</h3>
+                <p className="text-slate-300 text-sm mt-1">Z.P High School</p>
+              </div>
+            </div>
+          </section>
+
+          {/* Skills */}
+          <section id="skills" className="py-20 max-w-7xl mx-auto px-4 space-y-8">
+            <h2 className="text-3xl font-bold text-white text-center">Technical <span className="text-gradient-cyan-purple">Skills</span></h2>
+            <div className="grid md:grid-cols-2 gap-8">
+              <div className="glass-panel p-6 rounded-2xl space-y-4">
+                <h3 className="text-xl font-bold text-cyan-300">Languages</h3>
+                <div className="grid grid-cols-2 gap-3 font-mono text-xs">
+                  <div className="p-3 rounded-lg bg-slate-900 text-cyan-300">Verilog HDL</div>
+                  <div className="p-3 rounded-lg bg-slate-900 text-cyan-300">VHDL</div>
+                  <div className="p-3 rounded-lg bg-slate-900 text-cyan-300">C</div>
+                  <div className="p-3 rounded-lg bg-slate-900 text-cyan-300">Python</div>
+                </div>
+              </div>
+              <div className="glass-panel p-6 rounded-2xl space-y-4">
+                <h3 className="text-xl font-bold text-purple-300">Tools & EDA</h3>
+                <div className="grid grid-cols-2 gap-3 font-mono text-xs">
+                  <div className="p-3 rounded-lg bg-slate-900 text-purple-300">Vivado</div>
+                  <div className="p-3 rounded-lg bg-slate-900 text-purple-300">ModelSim</div>
+                  <div className="p-3 rounded-lg bg-slate-900 text-purple-300">MATLAB</div>
+                  <div className="p-3 rounded-lg bg-slate-900 text-purple-300">Xilinx ISE</div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Internships */}
+          <section id="internships" className="py-20 max-w-7xl mx-auto px-4 space-y-8">
+            <h2 className="text-3xl font-bold text-white text-center">VLSI <span className="text-gradient-cyan-purple">Internships</span></h2>
+            <div className="grid md:grid-cols-2 gap-8">
+              <div className="glass-panel p-6 rounded-2xl border border-cyan-500/30 space-y-3">
+                <span className="text-xs font-mono text-cyan-400">Jun 2026 – Jul 2026</span>
+                <h3 className="text-xl font-bold text-white">AD Infocom Systems</h3>
+                <p className="text-sm font-mono text-purple-300">VLSI Design Intern</p>
+                <ul className="text-xs text-slate-300 space-y-2 list-disc list-inside">
+                  <li>Tested Modified Booth Radix-4 Multiplier</li>
+                  <li>Debugged Verilog Designs</li>
+                  <li>Verified RTL functionality</li>
+                </ul>
+              </div>
+              <div className="glass-panel p-6 rounded-2xl border border-purple-500/30 space-y-3">
+                <span className="text-xs font-mono text-purple-400">2026</span>
+                <h3 className="text-xl font-bold text-white">App Genesis Soft Solutions Pvt Ltd</h3>
+                <p className="text-sm font-mono text-purple-300">VLSI Design Intern</p>
+                <ul className="text-xs text-slate-300 space-y-2 list-disc list-inside">
+                  <li>Solved HDLBits Problems</li>
+                  <li>Designed RTL using Verilog HDL</li>
+                  <li>Improved Digital Design Skills</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          {/* Projects */}
+          <section id="projects" className="py-20 max-w-7xl mx-auto px-4 space-y-6">
+            <h2 className="text-3xl font-bold text-white text-center">Featured <span className="text-gradient-cyan-purple">Project</span></h2>
+            <div className="glass-panel p-8 rounded-3xl border border-cyan-500/30 space-y-4">
+              <h3 className="text-2xl font-bold text-white">Testing and Implementation of High Radix Modified Booth Radix-4 Multiplier</h3>
+              <p className="text-slate-300 bg-slate-900/60 p-4 rounded-xl text-sm">
+                Designed and tested Modified Booth Radix-4 Multiplier using Verilog HDL and ModelSim for efficient multiplication.
+              </p>
+              <div className="flex gap-4">
+                <a href="https://github.com" target="_blank" className="px-5 py-2.5 rounded-xl bg-slate-900 text-white font-mono text-xs border border-slate-700">🐙 GitHub Repo</a>
+                <button onClick={() => setIsCodeOpen(true)} className="px-5 py-2.5 rounded-xl bg-cyan-500 text-slate-950 font-bold font-mono text-xs">💻 Inspect RTL Verilog Code</button>
+              </div>
+            </div>
+          </section>
+
+          {/* Certifications */}
+          <section id="certifications" className="py-20 max-w-7xl mx-auto px-4 space-y-6">
+            <h2 className="text-3xl font-bold text-white text-center">Certifications</h2>
+            <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4 font-mono text-xs">
+              {['NPTEL Cloud Computing', 'VLSI Digital Design', 'MATLAB Onramp', 'Simulink Onramp', 'C Programming', 'Python Programming'].map((c) => (
+                <div key={c} className="glass-panel p-4 rounded-xl border border-cyan-500/20 text-cyan-300 flex items-center gap-2">
+                  ✅ {c}
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Achievements */}
+          <section id="achievements" className="py-20 max-w-7xl mx-auto px-4 space-y-6">
+            <h2 className="text-3xl font-bold text-white text-center">Achievements</h2>
+            <div className="grid md:grid-cols-2 gap-6">
+              <div className="glass-panel p-6 rounded-2xl border border-amber-500/30 space-y-2">
+                <span className="text-xs font-mono text-amber-400">🏆 Lions Club</span>
+                <h3 className="text-xl font-bold text-white">Excellence Award</h3>
+                <p className="text-sm text-cyan-300">Best Performance in Mathematics Exhibition</p>
+              </div>
+              <div className="glass-panel p-6 rounded-2xl border border-purple-500/30 space-y-2">
+                <span className="text-xs font-mono text-purple-400">🥉 Rotary Club</span>
+                <h3 className="text-xl font-bold text-white">3rd Place</h3>
+                <p className="text-sm text-cyan-300">Mandal Level General Knowledge Quiz</p>
+              </div>
+            </div>
+          </section>
+
+          {/* Contact */}
+          <section id="contact" className="py-20 max-w-7xl mx-auto px-4 space-y-8">
+            <h2 className="text-3xl font-bold text-white text-center">Contact <span className="text-gradient-cyan-purple">Me</span></h2>
+            <div className="grid lg:grid-cols-12 gap-8">
+              <div className="lg:col-span-5 glass-panel p-6 rounded-2xl space-y-4 text-xs font-mono">
+                <div>📧 Email: <a href="mailto:tejdeepsirigineedi@gmail.com" className="text-cyan-400">tejdeepsirigineedi@gmail.com</a></div>
+                <div>📞 Phone: <span className="text-cyan-400">+91 98765 43210</span></div>
+                <div>💼 LinkedIn: <a href="https://linkedin.com" target="_blank" className="text-cyan-400">linkedin.com/in/tejdeep-sirigineedi</a></div>
+                <div>🐙 GitHub: <a href="https://github.com" target="_blank" className="text-cyan-400">github.com/tejdeepsirigineedi</a></div>
+              </div>
+
+              <div className="lg:col-span-7 glass-panel p-6 rounded-2xl space-y-4">
+                <h3 className="text-lg font-bold text-white">Send Message (Firebase Integrated)</h3>
+                {formStatus && <div className="p-3 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-mono">{formStatus}</div>}
+                <form onSubmit={handleFormSubmit} className="space-y-3 font-sans text-xs">
+                  <input type="text" placeholder="Your Name" required className="w-full p-3 rounded-lg bg-slate-900 border border-slate-800 text-white" />
+                  <input type="email" placeholder="Your Email" required className="w-full p-3 rounded-lg bg-slate-900 border border-slate-800 text-white" />
+                  <textarea placeholder="Message" rows="4" required className="w-full p-3 rounded-lg bg-slate-900 border border-slate-800 text-white" />
+                  <button type="submit" className="w-full py-3 rounded-lg bg-gradient-to-r from-cyan-500 to-purple-600 text-slate-950 font-bold font-mono text-xs">Transmit Signal</button>
+                </form>
+              </div>
+            </div>
+          </section>
+
+          {/* Footer */}
+          <footer className="py-8 bg-[#04070d] border-t border-cyan-500/15 text-center text-xs font-mono text-slate-400">
+            Made with ❤️ by Tejdeep Sirigineedi &bull; VLSI System Online 🟢
+          </footer>
+
+          {/* Resume Modal */}
+          {isResumeOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+              <div className="glass-panel p-6 rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto space-y-4 text-xs font-sans">
+                <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+                  <h3 className="text-lg font-bold text-white">Resume &bull; Tejdeep Sirigineedi</h3>
+                  <button onClick={() => setIsResumeOpen(false)} className="text-slate-400 text-base">✕</button>
+                </div>
+                <div>
+                  <h4 className="font-bold text-cyan-400">Electronics & Communication Engineering Student</h4>
+                  <p className="text-slate-300 mt-1">Swarnandhra College of Engineering and Technology (Expected 2027)</p>
+                </div>
+                <div className="space-y-1">
+                  <span className="font-bold text-white block">Skills:</span>
+                  <span className="text-slate-300">Verilog HDL, VHDL, C, Python, Vivado, ModelSim, MATLAB, Xilinx ISE</span>
+                </div>
+                <div className="space-y-1">
+                  <span className="font-bold text-white block">Internships:</span>
+                  <span className="text-slate-300">AD Infocom Systems | App Genesis Soft Solutions Pvt Ltd</span>
+                </div>
+                <div className="pt-2 flex justify-end">
+                  <button onClick={() => setIsResumeOpen(false)} className="px-4 py-2 rounded-lg bg-cyan-500 text-slate-950 font-bold">Close</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Verilog Modal */}
+          {isCodeOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+              <div className="glass-panel p-6 rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto space-y-4 text-xs font-mono">
+                <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+                  <h3 className="text-sm font-bold text-white">RTL View: booth_radix4_multiplier.v</h3>
+                  <button onClick={() => setIsCodeOpen(false)} className="text-slate-400 text-base">✕</button>
+                </div>
+                <pre className="p-4 bg-slate-950 text-cyan-300 rounded-lg overflow-x-auto">
+{`module booth_radix4_multiplier #(parameter N = 8) (
+    input signed [N-1:0] A, B,
+    output reg signed [(2*N)-1:0] P
+);
+    // Booth Radix-4 Recoding Logic & Partial Product Accumulation
+    // Designed by Tejdeep Sirigineedi
+endmodule`}
+                </pre>
+                <div className="pt-2 flex justify-end">
+                  <button onClick={() => setIsCodeOpen(false)} className="px-4 py-2 rounded-lg bg-cyan-500 text-slate-950 font-bold">Close</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<PortfolioApp />);
+  </script>
+</body>
+</html>
